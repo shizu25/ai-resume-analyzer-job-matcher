@@ -268,7 +268,7 @@ export default function JobDetailPage() {
           </Link>
           <Link to={`/resume-versions?jobId=${job.id}`}>
             <Button variant="outline" size="sm" className="text-indigo-600 border-indigo-200">
-              <Layers className="w-3.5 h-3.5 mr-1.5" /> Tailor Version
+              <Layers className="w-3.5 h-3.5 mr-1.5" /> Tailor Resume
             </Button>
           </Link>
           {job.canEdit && (
@@ -292,18 +292,6 @@ export default function JobDetailPage() {
               </Button>
             </>
           )}
-
-          <Link to="/roadmaps">
-            <Button variant="outline" size="sm" className="text-indigo-600 border-indigo-200">
-              <Compass className="w-3.5 h-3.5 mr-1.5" /> Skill Roadmap
-            </Button>
-          </Link>
-
-          <Link to="/resume-versions">
-            <Button variant="outline" size="sm" className="text-indigo-600 border-indigo-200">
-              <Layers className="w-3.5 h-3.5 mr-1.5" /> Tailor Resume
-            </Button>
-          </Link>
 
           {existingApp ? (
             <Link to="/applications">

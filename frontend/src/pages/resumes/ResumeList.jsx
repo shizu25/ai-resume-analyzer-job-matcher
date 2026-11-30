@@ -158,9 +158,6 @@ export default function ResumeList() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Resume Management</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Upload, inspect, and analyze your resumes with AI extraction
-          </p>
         </div>
         <Button
           onClick={() => { setSelectedFile(null); setUploadModalOpen(true); }}
@@ -182,7 +179,7 @@ export default function ResumeList() {
         <EmptyState
           icon={FileText}
           title="No resumes uploaded yet"
-          description="Upload your PDF or DOCX resume to extract skills, work history, and get AI-powered improvement suggestions."
+          description="Upload your PDF or DOCX resume to extract skills, work history, and review matched career opportunities."
           actionLabel="Upload Your First Resume"
           onAction={() => setUploadModalOpen(true)}
         />

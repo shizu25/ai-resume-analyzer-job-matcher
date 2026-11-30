@@ -52,19 +52,19 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center items-center gap-2.5 mb-2">
+        <Link to="/" className="flex justify-center items-center gap-2.5 mb-2 hover:opacity-90 transition-opacity">
           <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200">
             <FileSearch className="w-6 h-6" />
           </div>
           <span className="font-extrabold text-2xl text-slate-900 tracking-tight">
-            Resume<span className="text-indigo-600">AI</span>
+            HireMe<span className="text-indigo-600">.in</span>
           </span>
-        </div>
+        </Link>
         <h2 className="text-center text-xl font-semibold text-slate-800">
           Sign in to your account
         </h2>
         <p className="mt-1 text-center text-xs text-slate-500">
-          AI-Powered Resume Analysis & Career Intelligence
+          Applicant Portal
         </p>
       </div>
 
@@ -104,11 +104,19 @@ export default function Login() {
             </Button>
           </form>
 
-          <div className="mt-6 text-center text-xs text-slate-500">
-            Don't have an account yet?{' '}
-            <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
-              Create an account
-            </Link>
+          <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col items-center gap-2 text-xs text-slate-500">
+            <div>
+              Don't have an account yet?{' '}
+              <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
+                Create an account
+              </Link>
+            </div>
+            <div>
+              Need administrator access?{' '}
+              <Link to="/admin/login" className="font-semibold text-slate-700 hover:text-indigo-600">
+                Go to Admin Portal &rarr;
+              </Link>
+            </div>
           </div>
         </div>
       </div>

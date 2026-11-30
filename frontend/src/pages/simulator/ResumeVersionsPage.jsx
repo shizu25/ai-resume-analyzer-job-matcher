@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Layers, Plus, FileEdit, GitCompare, ArrowRight, Clock, AlertCircle, Briefcase, Check, Eye } from 'lucide-react';
+import { Layers, Plus, FileEdit, ArrowRight, Clock, AlertCircle, Briefcase, Check, Eye } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import EmptyState from '../../components/common/EmptyState';
@@ -18,6 +18,7 @@ export default function ResumeVersionsPage() {
   const [resumes, setResumes] = useState([]);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [previewVersion, setPreviewVersion] = useState(null);
 
   // Create Version Modal State
@@ -35,6 +36,7 @@ export default function ResumeVersionsPage() {
   const loadData = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const [versionsData, resumesData, jobsData] = await Promise.all([
         parentResumeIdQuery
           ? simulatorService.listVersions(parentResumeIdQuery)
@@ -43,16 +45,26 @@ export default function ResumeVersionsPage() {
         jobService.listJobs(),
       ]);
 
-      setVersions(versionsData || []);
-      setResumes(resumesData || []);
-      const jobsList = jobsData?.content || (Array.isArray(jobsData) ? jobsData : []);
-      setJobs(jobsList);
+      const safeVersions = Array.isArray(versionsData)
+        ? versionsData
+        : (Array.isArray(versionsData?.content) ? versionsData.content : []);
+      const safeResumes = Array.isArray(resumesData)
+        ? resumesData
+        : (Array.isArray(resumesData?.content) ? resumesData.content : []);
+      const safeJobs = Array.isArray(jobsData)
+        ? jobsData
+        : (Array.isArray(jobsData?.content) ? jobsData.content : []);
 
-      if (!selectedParentResumeId && resumesData?.length > 0) {
-        setSelectedParentResumeId(resumesData[0].id);
+      setVersions(safeVersions);
+      setResumes(safeResumes);
+      setJobs(safeJobs);
+
+      if (!selectedParentResumeId && safeResumes.length > 0) {
+        setSelectedParentResumeId(safeResumes[0].id);
       }
     } catch (err) {
       console.error('Failed to load versions data:', err);
+      setLoadError(err.response?.data?.message || 'Failed to load resume versions. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -92,25 +104,27 @@ export default function ResumeVersionsPage() {
             <Layers className="w-6 h-6 text-indigo-600" />
             Resume Version Management
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Maintain tailored variants for different roles. Edit content, apply AI improvements, and simulate match score deltas without overwriting your original resume.
-          </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button
-            variant="outline"
-            onClick={() => navigate('/resume-versions/compare')}
-            className="flex items-center gap-2 text-indigo-600 border-indigo-200"
-          >
-            <GitCompare className="w-4 h-4" />
-            Launch Comparison Simulator
-          </Button>
           <Button onClick={() => setShowCreateModal(true)} className="flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Create New Version
           </Button>
         </div>
       </div>
+
+      {/* Load Error Banner */}
+      {loadError && (
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm">
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <Button size="sm" variant="outline" onClick={loadData}>
+            Retry
+          </Button>
+        </div>
+      )}
 
       {/* Version List */}
       {loading ? (
@@ -124,7 +138,7 @@ export default function ResumeVersionsPage() {
           icon={Layers}
           title="No Resume Versions Created Yet"
           description="Create your first tailored resume version from any uploaded resume to start optimizing and simulating improvements."
-          actionText="Create Version V1"
+          actionLabel="Create Version V1"
           onAction={() => setShowCreateModal(true)}
         />
       ) : (
@@ -176,14 +190,6 @@ export default function ResumeVersionsPage() {
                   title="Preview & Export Tailored Resume"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => navigate(`/resume-versions/compare?improvedId=${ver.id}`)}
-                  className="text-xs px-2.5 shrink-0"
-                  title="Compare with another version"
-                >
-                  <GitCompare className="w-3.5 h-3.5 text-slate-600" />
                 </Button>
               </div>
             </Card>
@@ -292,6 +298,7 @@ export default function ResumeVersionsPage() {
         <TailoredResumeViewer
           isOpen={!!previewVersion}
           onClose={() => setPreviewVersion(null)}
+          versionId={previewVersion.id}
           versionName={previewVersion.versionName}
           versionNumber={previewVersion.versionNumber}
           content={(() => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
-import { User, LogOut, FileSearch } from 'lucide-react';
+import { User, LogOut, FileSearch, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function Navbar() {
@@ -15,7 +15,7 @@ export default function Navbar() {
               <FileSearch className="w-5 h-5" />
             </div>
             <span className="font-bold text-slate-900 text-base tracking-tight hidden sm:inline-block">
-              Resume<span className="text-indigo-600">AI</span> Studio
+              HireMe<span className="text-indigo-600">.in</span>
             </span>
           </Link>
         </div>
@@ -23,6 +23,16 @@ export default function Navbar() {
         <div className="flex items-center gap-4">
           {user && (
             <div className="flex items-center gap-3">
+              {user.role === 'ROLE_ADMIN' && (
+                <Link
+                  to="/admin/dashboard"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-indigo-300 hover:bg-slate-800 text-xs font-semibold border border-slate-700 transition-colors"
+                  title="Switch to Admin Console"
+                >
+                  <Shield className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>Admin Console</span>
+                </Link>
+              )}
               <Link
                 to="/profile"
                 className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition-colors"

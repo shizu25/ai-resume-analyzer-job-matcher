@@ -17,4 +17,9 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     Optional<JobApplication> findByUserIdAndJobId(UUID userId, UUID jobId);
     long countByUserId(UUID userId);
     long countByUserIdAndStatus(UUID userId, ApplicationStatus status);
+    long countByStatus(ApplicationStatus status);
+    List<JobApplication> findAllByOrderByAppliedAtDesc();
+    List<JobApplication> findAllByJobIdOrderByAppliedAtDesc(UUID jobId);
+    List<JobApplication> findAllByStatusOrderByAppliedAtDesc(ApplicationStatus status);
+    List<JobApplication> findAllByJobIdAndStatusOrderByAppliedAtDesc(UUID jobId, ApplicationStatus status);
 }

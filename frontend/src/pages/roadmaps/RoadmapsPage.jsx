@@ -91,9 +91,6 @@ export default function RoadmapsPage() {
             <Compass className="w-6 h-6 text-indigo-600" />
             Skill-Gap Roadmaps
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Personalized, evidence-grounded learning trajectories mapping candidate skills to target job requirements.
-          </p>
         </div>
         <Button onClick={openGenerateModal} className="flex items-center gap-2 shrink-0">
           <Plus className="w-4 h-4" />
@@ -268,20 +265,6 @@ export default function RoadmapsPage() {
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div className="p-3 bg-indigo-50/60 rounded-lg text-xs text-indigo-800 space-y-1">
-                <p className="font-semibold flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4 text-indigo-600" />
-                  What the Engine Generates:
-                </p>
-                <p>
-                  • Rigorous classification: Demonstrated vs Mentioned vs Missing vs Related skills.
-                </p>
-                <p>
-                  • Priority-weighted milestones with practical tasks, mini-projects & durations.
-                </p>
-                <p>• Actionable progress tracker persistent to your candidate account.</p>
               </div>
 
               <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">

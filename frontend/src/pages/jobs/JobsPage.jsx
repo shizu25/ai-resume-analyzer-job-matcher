@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import jobService from '../../services/jobService';
 import applicationService from '../../services/applicationService';
 import JobCard from '../../components/jobs/JobCard';
@@ -36,6 +37,8 @@ const selectClass =
   'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500';
 
 export default function JobsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ROLE_ADMIN';
   const [searchParams, setSearchParams] = useSearchParams();
   const isMatcherView = searchParams.get('matched') === 'true';
 
@@ -205,13 +208,8 @@ export default function JobsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            {isMatcherView ? 'Job Matcher' : 'Job Board'}
+            Job Board
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {isMatcherView
-              ? 'Jobs ranked by compatibility with your active analyzed resume'
-              : 'Browse opportunities, filter by skills, and evaluate your resume fit'}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -230,16 +228,18 @@ export default function JobsPage() {
             <Sparkles className="w-4 h-4 mr-1.5 text-indigo-600" />
             Match All Jobs
           </Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              setCreateError(null);
-              setPostModalOpen(true);
-            }}
-          >
-            <Plus className="w-4 h-4 mr-1.5" />
-            Post Job
-          </Button>
+          {isAdmin && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setCreateError(null);
+                setPostModalOpen(true);
+              }}
+            >
+              <Plus className="w-4 h-4 mr-1.5" />
+              Post Job
+            </Button>
+          )}
         </div>
       </div>
 
@@ -387,13 +387,15 @@ export default function JobsPage() {
         </div>
       )}
 
-      <JobFormModal
-        isOpen={postModalOpen}
-        onClose={() => setPostModalOpen(false)}
-        onSubmit={handleCreateJob}
-        submitting={creatingJob}
-        serverError={createError}
-      />
+      {isAdmin && (
+        <JobFormModal
+          isOpen={postModalOpen}
+          onClose={() => setPostModalOpen(false)}
+          onSubmit={handleCreateJob}
+          submitting={creatingJob}
+          serverError={createError}
+        />
+      )}
     </div>
   );
 }

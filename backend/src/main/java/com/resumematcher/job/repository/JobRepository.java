@@ -13,4 +13,5 @@ import java.util.UUID;
 public interface JobRepository extends JpaRepository<Job, UUID>, JpaSpecificationExecutor<Job> {
     Optional<Job> findByIdAndIsActiveTrue(UUID id);
     List<Job> findAllByIsActiveTrueOrderByCreatedAtDesc();
+    long countByIsActiveTrue();
 }

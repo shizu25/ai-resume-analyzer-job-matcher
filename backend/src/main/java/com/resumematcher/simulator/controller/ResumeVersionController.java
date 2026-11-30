@@ -4,7 +4,9 @@ import com.resumematcher.common.ApiResponse;
 import com.resumematcher.simulator.dto.*;
 import com.resumematcher.simulator.service.ResumeVersionService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -98,5 +100,27 @@ public class ResumeVersionController {
             @AuthenticationPrincipal UserDetails userDetails) {
         ResumeSuggestionDto updated = versionService.updateSuggestionStatus(suggestionId, request.getStatus(), userDetails.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Suggestion status updated", updated));
+    }
+
+    @GetMapping("/resume-versions/{versionId}/export/docx")
+    public ResponseEntity<byte[]> exportVersionDocx(
+            @PathVariable("versionId") UUID versionId,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        byte[] docxBytes = versionService.exportVersionAsDocx(versionId, userDetails.getUsername());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"tailored_resume.docx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+                .body(docxBytes);
+    }
+
+    @GetMapping("/resume-versions/{versionId}/export/pdf")
+    public ResponseEntity<byte[]> exportVersionPdf(
+            @PathVariable("versionId") UUID versionId,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        byte[] pdfBytes = versionService.exportVersionAsPdf(versionId, userDetails.getUsername());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"tailored_resume.pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
     }
 }

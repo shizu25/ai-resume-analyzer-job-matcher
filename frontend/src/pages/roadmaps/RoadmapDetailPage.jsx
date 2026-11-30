@@ -16,7 +16,6 @@ import {
   Layers,
   Check,
   PlusCircle,
-  GitCompare,
   X,
   FileEdit,
   ArrowRight,
@@ -430,23 +429,16 @@ export default function RoadmapDetailPage() {
                     </div>
                   </div>
 
-                  {/* Why Required & Priority Reasoning */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-lg border border-slate-100">
-                    <div>
+                  {/* Why Required */}
+                  {item.whyRequired && (
+                    <div className="text-xs bg-slate-50 p-3 rounded-lg border border-slate-100">
                       <span className="font-bold text-slate-700 flex items-center gap-1.5 mb-1">
                         <Target className="w-3.5 h-3.5 text-indigo-600" />
                         Why Required
                       </span>
                       <p className="text-slate-600">{item.whyRequired}</p>
                     </div>
-                    <div>
-                      <span className="font-bold text-slate-700 flex items-center gap-1.5 mb-1">
-                        <HelpCircle className="w-3.5 h-3.5 text-amber-600" />
-                        Priority Calculation Rationale
-                      </span>
-                      <p className="text-slate-600">{item.priorityReason}</p>
-                    </div>
-                  </div>
+                  )}
 
                   {/* Learning Sequence Steps */}
                   {item.learningSequence && item.learningSequence.length > 0 && (
@@ -544,18 +536,10 @@ export default function RoadmapDetailPage() {
                 <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
                   <Button
                     onClick={() => navigate(`/resume-versions/${integrationSuccess.versionId}/edit`)}
-                    className="flex-1 justify-center flex items-center gap-2 text-xs"
+                    className="w-full justify-center flex items-center gap-2 text-xs"
                   >
                     <FileEdit className="w-3.5 h-3.5" />
                     Open Resume Editor
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => navigate(`/resume-versions/compare?improvedId=${integrationSuccess.versionId}`)}
-                    className="flex-1 justify-center flex items-center gap-2 text-xs text-indigo-600 border-indigo-200"
-                  >
-                    <GitCompare className="w-3.5 h-3.5" />
-                    Simulate Score Delta
                   </Button>
                 </div>
               </div>
@@ -613,16 +597,6 @@ export default function RoadmapDetailPage() {
                     />
                   </div>
                 )}
-
-                <div className="p-3 bg-indigo-50/60 rounded-xl text-xs text-indigo-900 space-y-1">
-                  <p className="font-semibold flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                    How this Improves Your Match Score:
-                  </p>
-                  <p className="text-slate-600 text-[11px] leading-relaxed">
-                    Rather than just adding a keyword, this injects both the skill and tangible project implementation into the simulator version. When you run dual simulation, this moves the skill from "Missing" to "Demonstrated" and increases both Skill Coverage and Project Evidence Relevance scores.
-                  </p>
-                </div>
 
                 <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
                   <Button

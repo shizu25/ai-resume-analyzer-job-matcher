@@ -60,19 +60,19 @@ export default function Register() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center items-center gap-2.5 mb-2">
+        <Link to="/" className="flex justify-center items-center gap-2.5 mb-2 hover:opacity-90 transition-opacity">
           <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200">
             <FileSearch className="w-6 h-6" />
           </div>
           <span className="font-extrabold text-2xl text-slate-900 tracking-tight">
-            Resume<span className="text-indigo-600">AI</span>
+            HireMe<span className="text-indigo-600">.in</span>
           </span>
-        </div>
+        </Link>
         <h2 className="text-center text-xl font-semibold text-slate-800">
           Create a new account
         </h2>
         <p className="mt-1 text-center text-xs text-slate-500">
-          Start analyzing and supercharging your resume
+          Applicant Registration
         </p>
       </div>
 

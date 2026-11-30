@@ -15,6 +15,8 @@ import com.resumematcher.simulator.repository.ResumeImprovementSuggestionReposit
 import com.resumematcher.simulator.repository.ResumeVersionRepository;
 import com.resumematcher.user.User;
 import com.resumematcher.user.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class ResumeVersionService {
+
+    private static final Logger log = LoggerFactory.getLogger(ResumeVersionService.class);
 
     private final ResumeVersionRepository versionRepository;
     private final ResumeImprovementSuggestionRepository suggestionRepository;
@@ -311,6 +315,44 @@ public class ResumeVersionService {
         suggestion.setStatus(status.toUpperCase());
         ResumeImprovementSuggestion saved = suggestionRepository.save(suggestion);
         return toSuggestionDto(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportVersionAsDocx(UUID versionId, String userEmail) {
+        User user = getUserByEmail(userEmail);
+        ResumeVersion version = versionRepository.findById(versionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Resume version not found with ID: " + versionId));
+
+        if (!version.getUser().getId().equals(user.getId())) {
+            throw new AccessDeniedException("You do not have permission to export this version");
+        }
+
+        try {
+            Map<String, Object> contentMap = objectMapper.readValue(version.getContentJson(), new TypeReference<Map<String, Object>>() {});
+            return aiServiceClient.exportResumeDocx(contentMap);
+        } catch (Exception e) {
+            log.error("Failed to parse content JSON or export DOCX for version {}: {}", versionId, e.getMessage());
+            throw new RuntimeException("Failed to export Word document: " + e.getMessage(), e);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportVersionAsPdf(UUID versionId, String userEmail) {
+        User user = getUserByEmail(userEmail);
+        ResumeVersion version = versionRepository.findById(versionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Resume version not found with ID: " + versionId));
+
+        if (!version.getUser().getId().equals(user.getId())) {
+            throw new AccessDeniedException("You do not have permission to export this version");
+        }
+
+        try {
+            Map<String, Object> contentMap = objectMapper.readValue(version.getContentJson(), new TypeReference<Map<String, Object>>() {});
+            return aiServiceClient.exportResumePdf(contentMap);
+        } catch (Exception e) {
+            log.error("Failed to parse content JSON or export PDF for version {}: {}", versionId, e.getMessage());
+            throw new RuntimeException("Failed to export PDF document: " + e.getMessage(), e);
+        }
     }
 
     private String serializeResumeToContentJson(Resume resume) {

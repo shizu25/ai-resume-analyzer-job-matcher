@@ -18,6 +18,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 
 import java.io.File;
 import java.time.Duration;
+import java.util.Map;
 
 @Service
 public class AiServiceClient {
@@ -98,6 +99,38 @@ public class AiServiceClient {
         } catch (Exception e) {
             log.error("AI service simulation comparison failed: {}", e.getMessage());
             throw new RuntimeException("AI service simulation comparison failed: " + e.getMessage(), e);
+        }
+    }
+
+    public byte[] exportResumeDocx(Map<String, Object> contentMap) {
+        try {
+            return aiServiceWebClient.post()
+                    .uri("/internal/simulator/export/docx")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(contentMap)
+                    .retrieve()
+                    .bodyToMono(byte[].class)
+                    .timeout(Duration.ofSeconds(60))
+                    .block();
+        } catch (Exception e) {
+            log.error("AI service DOCX export failed: {}", e.getMessage());
+            throw new RuntimeException("AI service DOCX export failed: " + e.getMessage(), e);
+        }
+    }
+
+    public byte[] exportResumePdf(Map<String, Object> contentMap) {
+        try {
+            return aiServiceWebClient.post()
+                    .uri("/internal/simulator/export/pdf")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(contentMap)
+                    .retrieve()
+                    .bodyToMono(byte[].class)
+                    .timeout(Duration.ofSeconds(60))
+                    .block();
+        } catch (Exception e) {
+            log.error("AI service PDF export failed: {}", e.getMessage());
+            throw new RuntimeException("AI service PDF export failed: " + e.getMessage(), e);
         }
     }
 }

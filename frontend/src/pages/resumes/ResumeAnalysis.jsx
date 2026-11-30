@@ -175,7 +175,7 @@ export default function ResumeAnalysis() {
           </Link>
           <Link to={`/resume-versions?resumeId=${resume.id}`}>
             <Button variant="outline" size="sm" className="text-indigo-600 border-indigo-200">
-              <Layers className="w-4 h-4 mr-1.5" /> Tailor Version
+              <Layers className="w-4 h-4 mr-1.5" /> Tailor Resume
             </Button>
           </Link>
           <Button variant="outline" size="sm" onClick={handleDownload}>
@@ -187,7 +187,7 @@ export default function ResumeAnalysis() {
             loading={analyzing}
             onClick={handleReanalyze}
           >
-            <Sparkles className="w-4 h-4 mr-1.5" /> Re-Analyze with AI
+            <Sparkles className="w-4 h-4 mr-1.5" /> Re-Analyze Resume
           </Button>
         </div>
       </div>
@@ -275,7 +275,7 @@ export default function ResumeAnalysis() {
       {/* Tabs */}
       <div className="border-b border-slate-200 flex gap-2 overflow-x-auto pb-0.5">
         {[
-          { key: 'suggestions', label: 'AI Suggestions', count: suggestions.length, icon: Lightbulb },
+          { key: 'suggestions', label: 'Recommendations', count: suggestions.length, icon: Lightbulb },
           { key: 'skills', label: 'Extracted Skills', count: resume.skills?.length || 0, icon: Code },
           { key: 'experience', label: 'Work Experience', count: resume.experiences?.length || 0, icon: Briefcase },
           { key: 'education', label: 'Education', count: resume.education?.length || 0, icon: GraduationCap },

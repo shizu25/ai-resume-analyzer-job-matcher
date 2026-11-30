@@ -23,6 +23,9 @@ export const SALARY_PERIOD_LABELS = {
   HOURLY: '/ hr',
 };
 
+export const formatWorkMode = (mode) => WORK_MODE_LABELS[mode] || mode || 'Not specified';
+export const formatJobType = (type) => JOB_TYPE_LABELS[type] || type || 'Full-time';
+
 export const APPLICATION_STATUS_CONFIG = {
   APPLIED: {
     label: 'Awaiting Response',
