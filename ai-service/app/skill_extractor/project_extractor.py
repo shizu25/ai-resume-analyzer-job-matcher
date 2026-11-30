@@ -10,8 +10,6 @@ PROJECT_EXCLUSION_KEYWORDS = [
     "email:", "phone:", "linkedin", "location:", "address:", "portfolio:", "@",
     "professional summary", "technical skills", "work experience", "employment history",
     "education &", "references &", "certifications &", "languages known",
-    "languages:", "programming:", "frameworks:", "libraries:", "databases:",
-    "tools:", "devops:", "technologies:", "core competencies:", "tech stack:",
     "bachelor of", "master of", "b.tech", "b.e.", "b.s.", "m.s.", "phd", "degree",
     "university", "college", "gpa:", "cgpa:", "graduated",
     "references", "referee", "available upon request", "furnished upon request"
@@ -47,6 +45,8 @@ def extract_projects(section_text: str, full_text: str) -> List[ProjectItem]:
         lowered_line = line.lower()
 
         if any(bad in lowered_line for bad in PROJECT_EXCLUSION_KEYWORDS):
+            continue
+        if lowered_line.startswith(("technologies:", "tools:", "languages:", "programming:", "frameworks:", "libraries:", "databases:", "devops:", "tech stack:", "core competencies:")):
             continue
 
         url_match = URL_PATTERN.search(line)

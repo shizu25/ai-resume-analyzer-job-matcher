@@ -1,5 +1,5 @@
 import re
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Response, Body
 from app.schemas.resume_schema import ResumeParseResponse
 from app.resume_parser.pdf_extractor import extract_text_from_pdf
 from app.resume_parser.docx_extractor import extract_text_from_docx
@@ -22,6 +22,7 @@ from app.schemas.resume_schema import (
 from app.roadmap_engine.roadmap_generator import generate_roadmap
 from app.simulator_engine.suggestion_generator import generate_suggestions
 from app.simulator_engine.version_comparator import compare_versions
+from app.simulator_engine.document_exporter import generate_resume_docx, generate_resume_pdf
 
 router = APIRouter()
 
@@ -63,12 +64,16 @@ async def parse_resume(file: UploadFile = File(...)):
     lines = [l.strip() for l in cleaned_text.splitlines() if l.strip()]
     candidate_name = None
     if lines:
-        for candidate_line in lines[:3]:
-            # Avoid common section headers, contact lines, or URLs as names
+        for candidate_line in lines[:6]:
+            # Avoid timestamps, dates (e.g. 11/30/26, 10:25 AM), common headers, contact lines, or URLs as names
             cand_lower = candidate_line.lower()
+            if re.search(r'\d{1,2}/\d{1,2}/\d{2,4}', candidate_line) or re.search(r'\d{1,2}:\d{2}', candidate_line):
+                continue
+            if not any(c.isalpha() for c in candidate_line):
+                continue
             if (
                 len(candidate_line.split()) <= 4
-                and not any(k in cand_lower for k in ["resume", "curriculum", "cv", "http", "@", "phone", "email", "summary", "skills", "experience"])
+                and not any(k in cand_lower for k in ["resume", "curriculum", "cv", "http", "@", "phone", "email", "summary", "skills", "experience", "profile", "tailored"])
             ):
                 candidate_name = candidate_line
                 break
@@ -116,4 +121,22 @@ async def create_improvement_suggestions(request: ImprovementSuggestionsRequest)
 @router.post("/simulator/simulate", response_model=SimulationCompareResponse)
 async def simulate_version_comparison(request: SimulationCompareRequest):
     return compare_versions(request)
+
+@router.post("/simulator/export/docx")
+async def export_resume_docx(data: dict = Body(...)):
+    docx_bytes = generate_resume_docx(data)
+    return Response(
+        content=docx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": "attachment; filename=tailored_resume.docx"}
+    )
+
+@router.post("/simulator/export/pdf")
+async def export_resume_pdf(data: dict = Body(...)):
+    pdf_bytes = generate_resume_pdf(data)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": "attachment; filename=tailored_resume.pdf"}
+    )
 

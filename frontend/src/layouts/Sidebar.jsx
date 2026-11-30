@@ -1,11 +1,9 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { FileText, User, Briefcase, Sparkles, Send, BarChart2, Compass, Layers, GitCompare } from 'lucide-react';
+import { FileText, User, Briefcase, Sparkles, Send, BarChart2, Compass, Layers } from 'lucide-react';
 
 export default function Sidebar() {
   const location = useLocation();
-  const isMatchedView =
-    location.pathname === '/jobs' && new URLSearchParams(location.search).get('matched') === 'true';
 
   const member1Links = [
     { name: 'My Resumes', to: '/resumes', icon: FileText },
@@ -25,13 +23,7 @@ export default function Sidebar() {
       icon: Layers,
       isActive: () =>
         location.pathname === '/resume-versions' ||
-        (location.pathname.startsWith('/resume-versions/') && !location.pathname.includes('/compare')),
-    },
-    {
-      name: 'Score Comparison',
-      to: '/resume-versions/compare',
-      icon: GitCompare,
-      isActive: () => location.pathname === '/resume-versions/compare',
+        location.pathname.startsWith('/resume-versions/'),
     },
   ];
 
@@ -40,15 +32,7 @@ export default function Sidebar() {
       name: 'Job Board',
       to: '/jobs',
       icon: Briefcase,
-      isActive: () =>
-        (location.pathname === '/jobs' && !isMatchedView) ||
-        location.pathname.startsWith('/jobs/'),
-    },
-    {
-      name: 'Job Matcher',
-      to: '/jobs?matched=true',
-      icon: Sparkles,
-      isActive: () => isMatchedView,
+      isActive: () => location.pathname === '/jobs' || location.pathname.startsWith('/jobs/'),
     },
     {
       name: 'Applications',
@@ -143,8 +127,7 @@ export default function Sidebar() {
       </div>
 
       <div className="p-4 border-t border-slate-100 text-xs text-slate-400">
-        <p className="font-semibold text-slate-600">AI Resume Analyzer v2.0</p>
-        <p className="text-[11px] text-slate-400 mt-0.5">Career Intelligence Platform</p>
+        <p className="font-semibold text-slate-600">HireMe.in</p>
       </div>
     </aside>
   );

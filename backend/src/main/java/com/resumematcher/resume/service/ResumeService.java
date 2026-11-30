@@ -1,5 +1,6 @@
 package com.resumematcher.resume.service;
 
+import com.resumematcher.common.ResourceNotFoundException;
 import com.resumematcher.resume.dto.ParsedResumeAiResponse;
 import com.resumematcher.resume.dto.ResumeDetailDto;
 import com.resumematcher.resume.dto.ResumeResponseDto;
@@ -96,6 +97,13 @@ public class ResumeService {
     @Transactional(readOnly = true)
     public ResumeDetailDto getResumeDetail(UUID resumeId, String email) {
         return getResumeDetails(resumeId, email);
+    }
+
+    @Transactional(readOnly = true)
+    public ResumeDetailDto getResumeDetailsForAdmin(UUID resumeId) {
+        Resume resume = resumeRepository.findById(resumeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Resume not found with ID: " + resumeId));
+        return mapToDetailDto(resume);
     }
 
     @Transactional(readOnly = true)

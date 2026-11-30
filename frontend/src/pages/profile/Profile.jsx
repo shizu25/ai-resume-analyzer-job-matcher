@@ -99,7 +99,6 @@ export default function Profile() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">User Profile</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage your identity, professional links, and career targets</p>
         </div>
         <Button
           onClick={handleSave}

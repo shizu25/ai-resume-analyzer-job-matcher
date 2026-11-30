@@ -164,9 +164,6 @@ export default function ApplicationsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Application Tracker</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Monitor your job applications, interview stages, and notes
-          </p>
         </div>
         <Link to="/jobs">
           <Button variant="primary">Browse Jobs</Button>

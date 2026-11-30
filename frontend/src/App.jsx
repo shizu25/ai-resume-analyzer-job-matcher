@@ -15,7 +15,16 @@ import RoadmapsPage from './pages/roadmaps/RoadmapsPage';
 import RoadmapDetailPage from './pages/roadmaps/RoadmapDetailPage';
 import ResumeVersionsPage from './pages/simulator/ResumeVersionsPage';
 import ResumeEditorPage from './pages/simulator/ResumeEditorPage';
-import ResumeComparisonPage from './pages/simulator/ResumeComparisonPage';
+import LandingPage from './pages/landing/LandingPage';
+
+// Admin imports
+import AdminRoute from './components/auth/AdminRoute';
+import AdminLayout from './layouts/AdminLayout';
+import AdminLoginPage from './pages/admin/AdminLoginPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AdminJobsPage from './pages/admin/AdminJobsPage';
+import AdminApplicationsPage from './pages/admin/AdminApplicationsPage';
+import AdminApplicationDetailPage from './pages/admin/AdminApplicationDetailPage';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -40,36 +49,56 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Public Authentication Routes */}
+          {/* Public Landing & Portal Selector Page */}
+          <Route path="/" element={<LandingPage />} />
+
+          {/* Public Candidate Authentication Routes */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-          {/* Protected Application Routes under Dashboard Layout */}
+          {/* Dedicated Administrator Login Route */}
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+
+          {/* Protected Candidate Application Routes under Dashboard Layout */}
           <Route
-            path="/"
             element={
               <ProtectedRoute>
                 <DashboardLayout />
               </ProtectedRoute>
             }
           >
-            <Route index element={<Navigate to="/resumes" replace />} />
-            <Route path="resumes" element={<ResumeList />} />
-            <Route path="resumes/:id" element={<ResumeAnalysis />} />
-            <Route path="jobs" element={<JobsPage />} />
-            <Route path="jobs/:id" element={<JobDetailPage />} />
-            <Route path="roadmaps" element={<RoadmapsPage />} />
-            <Route path="roadmaps/:id" element={<RoadmapDetailPage />} />
-            <Route path="resume-versions" element={<ResumeVersionsPage />} />
-            <Route path="resume-versions/:versionId/edit" element={<ResumeEditorPage />} />
-            <Route path="resume-versions/compare" element={<ResumeComparisonPage />} />
-            <Route path="applications" element={<ApplicationsPage />} />
-            <Route path="analytics" element={<AnalyticsPage />} />
-            <Route path="profile" element={<Profile />} />
+            <Route path="/resumes" element={<ResumeList />} />
+            <Route path="/resumes/:id" element={<ResumeAnalysis />} />
+            <Route path="/jobs" element={<JobsPage />} />
+            <Route path="/jobs/:id" element={<JobDetailPage />} />
+            <Route path="/roadmaps" element={<RoadmapsPage />} />
+            <Route path="/roadmaps/:id" element={<RoadmapDetailPage />} />
+            <Route path="/resume-versions" element={<ResumeVersionsPage />} />
+            <Route path="/resume-versions/:versionId/edit" element={<ResumeEditorPage />} />
+            <Route path="/resume-versions/compare" element={<Navigate to="/resume-versions" replace />} />
+            <Route path="/applications" element={<ApplicationsPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/profile" element={<Profile />} />
+          </Route>
+
+          {/* Protected Administrator Routes under Admin Layout */}
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminLayout />
+              </AdminRoute>
+            }
+          >
+            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="dashboard" element={<AdminDashboardPage />} />
+            <Route path="jobs" element={<AdminJobsPage />} />
+            <Route path="applications" element={<AdminApplicationsPage />} />
+            <Route path="applications/:id" element={<AdminApplicationDetailPage />} />
           </Route>
 
           {/* Fallback route */}
-          <Route path="*" element={<Navigate to="/resumes" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

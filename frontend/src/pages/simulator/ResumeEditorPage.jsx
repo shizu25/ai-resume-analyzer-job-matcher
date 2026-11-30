@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Save,
   Sparkles,
-  GitCompare,
   CheckCircle2,
   XCircle,
   HelpCircle,
@@ -14,6 +13,13 @@ import {
   Check,
   RefreshCw,
   Eye,
+  Briefcase,
+  MapPin,
+  User,
+  GraduationCap,
+  Plus,
+  Trash2,
+  X,
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -38,6 +44,9 @@ export default function ResumeEditorPage() {
     candidate_name: '',
     email: '',
     phone: '',
+    location: '',
+    linkedin: '',
+    github: '',
     summary: '',
     skills: [],
     experience: [],
@@ -46,12 +55,58 @@ export default function ResumeEditorPage() {
   });
   const [rawText, setRawText] = useState('');
 
-  // Suggestions state
+  // Target role & alignment state
   const [suggestions, setSuggestions] = useState([]);
   const [jobs, setJobs] = useState([]);
   const [selectedJobId, setSelectedJobId] = useState('');
   const [generatingSuggestions, setGeneratingSuggestions] = useState(false);
-  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [generateFeedback, setGenerateFeedback] = useState(null);
+  const [newSkillInput, setNewSkillInput] = useState('');
+
+  const handleAddSkill = (e) => {
+    if (e) e.preventDefault();
+    if (!newSkillInput.trim()) return;
+    const items = newSkillInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const existing = Array.isArray(content.skills) ? content.skills : [];
+    const added = items.filter((s) => !existing.some((ex) => ex.toLowerCase() === s.toLowerCase()));
+    if (added.length > 0) {
+      setContent({
+        ...content,
+        skills: [...existing, ...added],
+      });
+    }
+    setNewSkillInput('');
+  };
+
+  const handleRemoveSkill = (skillIndex) => {
+    const updated = (content.skills || []).filter((_, idx) => idx !== skillIndex);
+    setContent({
+      ...content,
+      skills: updated,
+    });
+  };
+
+  const handleAddProject = () => {
+    const newProj = {
+      title: 'New Project Title',
+      technologies: '',
+      description: '',
+    };
+    setContent({
+      ...content,
+      projects: [...(content.projects || []), newProj],
+    });
+  };
+
+  const handleRemoveProject = (index) => {
+    setContent({
+      ...content,
+      projects: (content.projects || []).filter((_, i) => i !== index),
+    });
+  };
 
   useEffect(() => {
     loadVersionAndJobs();
@@ -75,6 +130,9 @@ export default function ResumeEditorPage() {
           candidate_name: parsed.candidate_name || '',
           email: parsed.email || '',
           phone: parsed.phone || '',
+          location: parsed.location || '',
+          linkedin: parsed.linkedin || '',
+          github: parsed.github || '',
           summary: parsed.summary || '',
           skills: Array.isArray(parsed.skills) ? parsed.skills : [],
           experience: Array.isArray(parsed.experience) ? parsed.experience : [],
@@ -92,10 +150,6 @@ export default function ResumeEditorPage() {
       } else if (jobsList.length > 0) {
         setSelectedJobId(jobsList[0].id);
       }
-
-      // Load existing suggestions
-      const suggs = await simulatorService.getSuggestions(versionId);
-      setSuggestions(suggs || []);
     } catch (err) {
       console.error('Failed to load version:', err);
     } finally {
@@ -125,70 +179,85 @@ export default function ResumeEditorPage() {
     if (!selectedJobId) return;
     try {
       setGeneratingSuggestions(true);
+      setGenerateFeedback(null);
       const suggs = await simulatorService.generateSuggestions(versionId, selectedJobId);
       setSuggestions(suggs || []);
+
+      if (suggs && suggs.length > 0) {
+        let appliedCount = 0;
+        let newContent = { ...content };
+        let newRawText = rawText;
+
+        for (const sugg of suggs) {
+          const orig = sugg.originalText;
+          const repl = sugg.suggestedText;
+          let changed = false;
+
+          // Check summary
+          if (newContent.summary && orig && newContent.summary.includes(orig)) {
+            newContent.summary = newContent.summary.replace(orig, repl);
+            changed = true;
+          }
+
+          // Check experience descriptions
+          if (newContent.experience && orig) {
+            newContent.experience = newContent.experience.map((exp) => {
+              if (exp.description && exp.description.includes(orig)) {
+                changed = true;
+                return { ...exp, description: exp.description.replace(orig, repl) };
+              }
+              return exp;
+            });
+          }
+
+          // Check project descriptions
+          if (newContent.projects && orig) {
+            newContent.projects = newContent.projects.map((proj) => {
+              if (proj.description && proj.description.includes(orig)) {
+                changed = true;
+                return { ...proj, description: proj.description.replace(orig, repl) };
+              }
+              return proj;
+            });
+          }
+
+          if (orig && newRawText && newRawText.includes(orig)) {
+            newRawText = newRawText.replace(orig, repl);
+          }
+
+          if (changed) {
+            appliedCount++;
+            try {
+              await simulatorService.updateSuggestionStatus(sugg.id, 'ACCEPTED');
+            } catch (e) {
+              // ignore
+            }
+          }
+        }
+
+        setContent(newContent);
+        setRawText(newRawText);
+        setGenerateFeedback({
+          type: 'success',
+          message:
+            appliedCount > 0
+              ? `Successfully generated and applied ${appliedCount} role alignment revision(s) directly to your resume fields!`
+              : 'Role alignment complete. Your resume already aligns strongly with the target job requirements.',
+        });
+      } else {
+        setGenerateFeedback({
+          type: 'info',
+          message: 'Resume already aligns strongly with the target role.',
+        });
+      }
     } catch (err) {
       console.error('Failed to generate suggestions:', err);
+      setGenerateFeedback({
+        type: 'error',
+        message: 'Failed to generate role alignment. Please try again.',
+      });
     } finally {
       setGeneratingSuggestions(false);
-    }
-  };
-
-  const handleAcceptSuggestion = async (suggestion) => {
-    try {
-      // 1. Mark as accepted in backend
-      const updated = await simulatorService.updateSuggestionStatus(suggestion.id, 'ACCEPTED');
-      setSuggestions((prev) => prev.map((s) => (s.id === suggestion.id ? updated : s)));
-
-      // 2. Intelligently apply replacement to editable state
-      const orig = suggestion.originalText;
-      const repl = suggestion.suggestedText;
-
-      // Check summary
-      if (content.summary && content.summary.includes(orig)) {
-        setContent((prev) => ({
-          ...prev,
-          summary: prev.summary.replace(orig, repl),
-        }));
-      }
-
-      // Check experience descriptions
-      const updatedExp = (content.experience || []).map((exp) => {
-        if (exp.description && exp.description.includes(orig)) {
-          return { ...exp, description: exp.description.replace(orig, repl) };
-        }
-        return exp;
-      });
-
-      // Check project descriptions
-      const updatedProj = (content.projects || []).map((proj) => {
-        if (proj.description && proj.description.includes(orig)) {
-          return { ...proj, description: proj.description.replace(orig, repl) };
-        }
-        return proj;
-      });
-
-      setContent((prev) => ({
-        ...prev,
-        experience: updatedExp,
-        projects: updatedProj,
-      }));
-
-      // Also update rawText if present
-      if (rawText.includes(orig)) {
-        setRawText((prev) => prev.replace(orig, repl));
-      }
-    } catch (err) {
-      console.error('Failed to accept suggestion:', err);
-    }
-  };
-
-  const handleRejectSuggestion = async (suggestionId) => {
-    try {
-      const updated = await simulatorService.updateSuggestionStatus(suggestionId, 'REJECTED');
-      setSuggestions((prev) => prev.map((s) => (s.id === suggestionId ? updated : s)));
-    } catch (err) {
-      console.error('Failed to reject suggestion:', err);
     }
   };
 
@@ -201,10 +270,22 @@ export default function ResumeEditorPage() {
     );
   }
 
-  const filteredSuggestions = suggestions.filter((s) => {
-    if (categoryFilter === 'ALL') return true;
-    return s.category === categoryFilter;
-  });
+  if (!version) {
+    return (
+      <div className="max-w-2xl mx-auto py-16 text-center space-y-4">
+        <div className="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto">
+          <AlertCircle className="w-6 h-6" />
+        </div>
+        <h2 className="text-lg font-bold text-slate-800">Resume Version Not Found</h2>
+        <p className="text-xs text-slate-500">The requested resume version could not be loaded or does not exist.</p>
+        <Button onClick={() => navigate('/resume-versions')} size="sm">
+          Return to Versions
+        </Button>
+      </div>
+    );
+  }
+
+  const selectedJob = jobs.find((j) => String(j.id) === String(selectedJobId));
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-12">
@@ -229,9 +310,6 @@ export default function ResumeEditorPage() {
                 className="font-bold text-lg text-slate-900 border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-hidden px-1"
               />
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Interactive Resume Editor • Never overwrites parent resume
-            </p>
           </div>
         </div>
 
@@ -243,15 +321,6 @@ export default function ResumeEditorPage() {
           >
             <Eye className="w-3.5 h-3.5" />
             Preview & Export Tailored Resume
-          </Button>
-
-          <Button
-            variant="outline"
-            onClick={() => navigate(`/resume-versions/compare?improvedId=${version.id}`)}
-            className="flex items-center gap-2 text-xs text-indigo-600 border-indigo-200"
-          >
-            <GitCompare className="w-3.5 h-3.5" />
-            Simulate Score Delta
           </Button>
 
           <Button
@@ -274,11 +343,81 @@ export default function ResumeEditorPage() {
         </div>
       </div>
 
-      {/* Main Split Layout: Editor (Left) & Suggestions (Right) */}
+      {/* Main Split Layout: Editor (Left) & Role Alignment (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Pane: Interactive Structured Editor (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Summary Section */}
+        {/* Left Pane: Interactive Structured Editor (8 cols) */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Header & Contact Coordinates */}
+          <Card className="space-y-3">
+            <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
+              <User className="w-4 h-4 text-indigo-600" />
+              Candidate Identity & Contact Coordinates
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Full Name</label>
+                <input
+                  type="text"
+                  value={content.candidate_name || ''}
+                  onChange={(e) => setContent({ ...content, candidate_name: e.target.value })}
+                  placeholder="e.g. SHRAVIYA RAMESH"
+                  className="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-indigo-500 font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Email</label>
+                <input
+                  type="email"
+                  value={content.email || ''}
+                  onChange={(e) => setContent({ ...content, email: e.target.value })}
+                  placeholder="shraviya@gmail.com"
+                  className="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Phone</label>
+                <input
+                  type="text"
+                  value={content.phone || ''}
+                  onChange={(e) => setContent({ ...content, phone: e.target.value })}
+                  placeholder="+91 123456778"
+                  className="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Location / Address</label>
+                <input
+                  type="text"
+                  value={content.location || ''}
+                  onChange={(e) => setContent({ ...content, location: e.target.value })}
+                  placeholder="Bantwal, Dakshina Kannada, 574219"
+                  className="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">LinkedIn Profile</label>
+                <input
+                  type="text"
+                  value={content.linkedin || ''}
+                  onChange={(e) => setContent({ ...content, linkedin: e.target.value })}
+                  placeholder="https://www.linkedin.com/in/..."
+                  className="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">GitHub / Portfolio</label>
+                <input
+                  type="text"
+                  value={content.github || ''}
+                  onChange={(e) => setContent({ ...content, github: e.target.value })}
+                  placeholder="https://github.com/..."
+                  className="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+          </Card>
+
+          {/* Summary / Objective Section */}
           <Card className="space-y-3">
             <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
               <FileText className="w-4 h-4 text-indigo-600" />
@@ -295,28 +434,61 @@ export default function ResumeEditorPage() {
 
           {/* Technical Skills List */}
           <Card className="space-y-3">
-            <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
-              <Lightbulb className="w-4 h-4 text-amber-500" />
-              Technical Skills
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
+                <Lightbulb className="w-4 h-4 text-amber-500" />
+                Technical Skills
+              </h3>
+              <span className="text-xs text-slate-500">
+                {(content.skills || []).length} skill(s) listed
+              </span>
+            </div>
+
+            {/* Add new skill inline input */}
+            <form onSubmit={handleAddSkill} className="flex gap-2">
+              <input
+                type="text"
+                value={newSkillInput}
+                onChange={(e) => setNewSkillInput(e.target.value)}
+                placeholder="Add new skill (e.g. Python, OpenCV, Docker)..."
+                className="flex-1 text-xs px-3 py-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:outline-hidden"
+              />
+              <Button type="submit" size="sm" className="text-xs shrink-0 flex items-center gap-1">
+                <Plus className="w-3.5 h-3.5" />
+                Add Skill
+              </Button>
+            </form>
+
             <div className="flex flex-wrap gap-1.5 p-3 bg-slate-50 rounded-lg border border-slate-200 min-h-[50px]">
-              {(content.skills || []).map((skill, sIdx) => (
-                <span
-                  key={sIdx}
-                  className="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 text-slate-800 rounded-md shadow-2xs"
-                >
-                  {skill}
-                </span>
-              ))}
+              {(content.skills || []).length === 0 ? (
+                <span className="text-xs text-slate-400 italic">No skills listed yet. Add skills above.</span>
+              ) : (
+                (content.skills || []).map((skill, sIdx) => (
+                  <span
+                    key={sIdx}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 text-slate-800 rounded-md shadow-2xs group"
+                  >
+                    <span>{skill}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSkill(sIdx)}
+                      className="text-slate-400 hover:text-rose-600 transition-colors"
+                      title="Remove skill"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))
+              )}
             </div>
             <p className="text-[11px] text-slate-500">
-              Skills are anchored to evidence in your experience and project descriptions.
+              Categorized automatically into Languages, Technologies & Frameworks, Tools, and Soft Skills in the tailored resume preview.
             </p>
           </Card>
 
           {/* Experience Section */}
           <Card className="space-y-4">
-            <h3 className="font-bold text-sm text-slate-800">Work Experience</h3>
+            <h3 className="font-bold text-sm text-slate-800">Work Experience & Internship</h3>
             {(content.experience || []).length === 0 ? (
               <p className="text-xs text-slate-500 italic">No experience entries recorded.</p>
             ) : (
@@ -343,54 +515,119 @@ export default function ResumeEditorPage() {
 
           {/* Projects Section */}
           <Card className="space-y-4">
-            <h3 className="font-bold text-sm text-slate-800">Projects</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-sm text-slate-800">Projects</h3>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleAddProject}
+                className="text-xs flex items-center gap-1 text-indigo-600 border-indigo-200"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Project
+              </Button>
+            </div>
+
             {(content.projects || []).length === 0 ? (
               <p className="text-xs text-slate-500 italic">No project entries recorded.</p>
             ) : (
               content.projects.map((proj, pIdx) => (
-                <div key={pIdx} className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                    <span>{proj.title || 'Project Title'}</span>
-                    <span className="text-indigo-600 font-semibold">{proj.technologies}</span>
+                <div key={pIdx} className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={proj.title || ''}
+                      onChange={(e) => {
+                        const updated = [...content.projects];
+                        updated[pIdx].title = e.target.value;
+                        setContent({ ...content, projects: updated });
+                      }}
+                      placeholder="Project Title (e.g. Face recognition system)"
+                      className="font-bold text-xs text-slate-900 bg-white border border-slate-200 rounded px-2 py-1 flex-1"
+                    />
+                    <input
+                      type="text"
+                      value={proj.technologies || ''}
+                      onChange={(e) => {
+                        const updated = [...content.projects];
+                        updated[pIdx].technologies = e.target.value;
+                        setContent({ ...content, projects: updated });
+                      }}
+                      placeholder="Technologies (e.g. Python and OpenCV)"
+                      className="text-xs text-indigo-600 bg-white border border-slate-200 rounded px-2 py-1 w-44"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveProject(pIdx)}
+                      className="text-slate-400 hover:text-rose-600 p-1 rounded"
+                      title="Delete project"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                   <textarea
-                    rows={3}
+                    rows={2}
                     value={proj.description || ''}
                     onChange={(e) => {
                       const updated = [...content.projects];
                       updated[pIdx].description = e.target.value;
                       setContent({ ...content, projects: updated });
                     }}
+                    placeholder="Project details or brief description (optional)..."
                     className="w-full text-xs p-2.5 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-indigo-500 focus:outline-hidden leading-relaxed"
                   />
                 </div>
               ))
             )}
           </Card>
+
+          {/* Education Section */}
+          <Card className="space-y-4">
+            <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
+              <GraduationCap className="w-4 h-4 text-indigo-600" />
+              Education
+            </h3>
+            {(content.education || []).length === 0 ? (
+              <p className="text-xs text-slate-500 italic">No education entries recorded.</p>
+            ) : (
+              content.education.map((edu, edIdx) => (
+                <div key={edIdx} className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+                    <span>{edu.degree || 'Degree'}{edu.field_of_study ? ` in ${edu.field_of_study}` : ''}</span>
+                    <span className="text-slate-500 font-normal">
+                      {edu.start_year || ''}{edu.start_year && edu.end_year ? ' - ' : ''}{edu.end_year || 'present'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600">{edu.institution || ''}</p>
+                  {edu.grade && <p className="text-[11px] text-slate-500">Score: {edu.grade}</p>}
+                </div>
+              ))
+            )}
+          </Card>
         </div>
 
-        {/* Right Pane: AI Suggestion Engine (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
+        {/* Right Pane: AI Alignment & Job Context (4 cols) */}
+        <div className="lg:col-span-4 space-y-4">
           <Card className="p-4 bg-indigo-50/50 border-indigo-200 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-indigo-600" />
-                AI Improvement Simulator
+                Target Role Optimization
               </h3>
-              <span className="text-[11px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">
-                Zero-Hallucination Guardrail
-              </span>
             </div>
 
             <div className="space-y-2">
               <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                 Target Role Alignment
               </label>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2 min-w-0 w-full">
                 <select
                   value={selectedJobId}
-                  onChange={(e) => setSelectedJobId(e.target.value)}
-                  className="flex-1 text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white focus:ring-1 focus:ring-indigo-500"
+                  onChange={(e) => {
+                    setSelectedJobId(e.target.value);
+                    setGenerateFeedback(null);
+                  }}
+                  className="flex-1 min-w-0 text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white focus:ring-1 focus:ring-indigo-500 truncate"
                 >
                   {jobs.map((j) => (
                     <option key={j.id} value={j.id}>
@@ -401,131 +638,77 @@ export default function ResumeEditorPage() {
                 <Button
                   onClick={handleGenerateSuggestions}
                   disabled={generatingSuggestions}
-                  className="text-xs shrink-0 flex items-center gap-1.5"
+                  className="text-xs shrink-0 flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${generatingSuggestions ? 'animate-spin' : ''}`} />
                   {generatingSuggestions ? 'Analyzing...' : 'Generate'}
                 </Button>
               </div>
+
+              {generateFeedback && (
+                <div
+                  className={`p-2.5 rounded-lg text-xs flex items-start gap-2 ${
+                    generateFeedback.type === 'success'
+                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                      : generateFeedback.type === 'error'
+                      ? 'bg-rose-50 text-rose-800 border border-rose-200'
+                      : 'bg-indigo-50 text-indigo-800 border border-indigo-200'
+                  }`}
+                >
+                  {generateFeedback.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                  )}
+                  <span>{generateFeedback.message}</span>
+                </div>
+              )}
             </div>
           </Card>
 
-          {/* Category Chips */}
-          <div className="flex flex-wrap gap-1 text-[11px]">
-            {['ALL', 'WEAK_PROJECT_DESCRIPTION', 'MISSING_SKILL_EVIDENCE', 'UNCLEAR_CONTRIBUTION'].map(
-              (cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setCategoryFilter(cat)}
-                  className={`px-2 py-1 rounded-md font-medium border transition-colors ${
-                    categoryFilter === cat
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  {cat.replace(/_/g, ' ')}
-                </button>
-              )
-            )}
-          </div>
-
-          {/* Suggestion Cards */}
-          <div className="space-y-3">
-            {filteredSuggestions.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-xl border border-slate-200 text-slate-500 text-xs">
-                <Sparkles className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="font-semibold text-slate-700">No suggestions in this category.</p>
-                <p className="text-slate-400 mt-1">
-                  Click "Generate" above to run the grounded improvement engine against the target job.
-                </p>
+          {/* Selected Job Overview on the side */}
+          {selectedJob && (
+            <Card className="p-4 space-y-3 border-slate-200">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800 uppercase tracking-wider">
+                <Briefcase className="w-4 h-4 text-indigo-600" />
+                Target Role Details
               </div>
-            ) : (
-              filteredSuggestions.map((sugg) => {
-                const isAccepted = sugg.status === 'ACCEPTED';
-                const isRejected = sugg.status === 'REJECTED';
-
-                return (
-                  <Card
-                    key={sugg.id}
-                    className={`p-4 transition-all ${
-                      isAccepted
-                        ? 'border-emerald-300 bg-emerald-50/20'
-                        : isRejected
-                        ? 'opacity-50 border-slate-200'
-                        : 'border-slate-200 hover:border-indigo-300'
-                    }`}
-                  >
-                    <div className="space-y-3 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
-                          {sugg.category.replace(/_/g, ' ')}
-                        </span>
-                        {isAccepted && (
-                          <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Accepted
-                          </span>
-                        )}
-                        {isRejected && (
-                          <span className="text-[11px] font-bold text-slate-500">Rejected</span>
-                        )}
-                      </div>
-
-                      {/* Issue */}
-                      <div>
-                        <span className="font-bold text-slate-700">Identified Issue:</span>
-                        <p className="text-slate-600 mt-0.5">{sugg.issue}</p>
-                      </div>
-
-                      {/* Original vs Suggested */}
-                      <div className="space-y-2 bg-slate-50 p-2.5 rounded-md border border-slate-100">
-                        <div>
-                          <span className="text-[11px] font-bold text-rose-700 block">Original Text:</span>
-                          <p className="text-slate-600 italic">"{sugg.originalText}"</p>
-                        </div>
-                        <div>
-                          <span className="text-[11px] font-bold text-emerald-700 block">
-                            Suggested Revision:
-                          </span>
-                          <p className="text-slate-800 font-medium">"{sugg.suggestedText}"</p>
-                        </div>
-                      </div>
-
-                      {/* Expected Benefit */}
-                      <div className="text-[11px] text-slate-500">
-                        <strong>Expected Benefit:</strong> {sugg.expectedBenefit}
-                      </div>
-
-                      {/* Actions */}
-                      {!isAccepted && !isRejected && (
-                        <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
-                          <Button
-                            onClick={() => handleAcceptSuggestion(sugg)}
-                            className="w-full justify-center text-xs py-1.5 flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            Apply Revision
-                          </Button>
-                          <Button
-                            variant="outline"
-                            onClick={() => handleRejectSuggestion(sugg.id)}
-                            className="text-xs py-1.5 text-slate-500"
-                          >
-                            Dismiss
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </Card>
-                );
-              })
-            )}
-          </div>
+              <div className="space-y-1 text-xs">
+                <p className="font-bold text-slate-900">{selectedJob.title}</p>
+                <p className="text-slate-600">{selectedJob.company}</p>
+                {selectedJob.location && (
+                  <p className="text-slate-500 flex items-center gap-1 text-[11px] pt-0.5">
+                    <MapPin className="w-3 h-3 text-slate-400" />
+                    {selectedJob.location} {selectedJob.workMode ? `• ${selectedJob.workMode}` : ''}
+                  </p>
+                )}
+              </div>
+              {selectedJob.requiredSkills && selectedJob.requiredSkills.length > 0 && (
+                <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                    Required Skills
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {selectedJob.requiredSkills.map((skill, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Card>
+          )}
         </div>
       </div>
 
       <TailoredResumeViewer
         isOpen={showPreview}
         onClose={() => setShowPreview(false)}
+        versionId={version?.id}
         versionName={versionName}
         versionNumber={version?.versionNumber}
         content={content}

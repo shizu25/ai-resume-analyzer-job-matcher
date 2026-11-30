@@ -68,4 +68,18 @@ export const simulatorService = {
     });
     return res.data.data;
   },
+
+  exportDocx: async (versionId) => {
+    const res = await api.get(`/resume-versions/${versionId}/export/docx`, {
+      responseType: 'blob',
+    });
+    return res.data;
+  },
+
+  exportPdf: async (versionId) => {
+    const res = await api.get(`/resume-versions/${versionId}/export/pdf`, {
+      responseType: 'blob',
+    });
+    return res.data;
+  },
 };
